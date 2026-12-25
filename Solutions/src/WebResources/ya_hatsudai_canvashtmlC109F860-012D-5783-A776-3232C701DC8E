@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ビジネスモデルキャンバス</title>
+<style>
+@page { size: A3 landscape; margin: 10mm; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 12px; font-family: "Segoe UI", "Yu Gothic UI", Meiryo, sans-serif; color: #000; background: #fff; }
+.tools { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; font-size: 14px; }
+button { font: inherit; padding: 8px 16px; border: 1px solid #3860b2; border-radius: 4px; background: #fff; color: #3860b2; cursor: pointer; }
+button.primary { background: #3860b2; color: #fff; }
+button:focus-visible { outline: 3px solid #00126b; outline-offset: 2px; }
+button:disabled { opacity: .5; cursor: default; }
+/* A3 横から余白を除いた 400mm × 277mm に合わせる */
+#sheet { width: 400mm; height: 276mm; display: flex; flex-direction: column; overflow: hidden; }
+header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2mm; flex: none; }
+h1 { font-size: 20px; margin: 0; color: #00126b; overflow-wrap: anywhere; }
+#date { font-size: 12px; white-space: nowrap; margin-left: 16px; }
+#grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: 1fr 1fr .75fr; border: 1px solid #00126b; }
+section { border: 1px solid #00126b; padding: 2mm; overflow: hidden; min-width: 0; min-height: 0; }
+h2 { font-size: 13px; margin: 0 0 1.5mm; color: #00126b; }
+h2 small { font-weight: normal; }
+.text { overflow-wrap: anywhere; line-height: 1.45; }
+.text p { margin: 0 0 .4em; } .text ul, .text ol { margin: 0; padding-left: 1.4em; }
+.text table { border-collapse: collapse; } .text td, .text th { border: 1px solid #888; padding: 2px 4px; }
+#message { font-size: 14px; }
+@media print { body { padding: 0; } .tools, #message { display: none; } #sheet { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="tools">
+<button id="print" class="primary" type="button" disabled>A3 で印刷</button>
+<button id="reload" type="button">最新の内容を表示</button>
+<span>保存した内容を表示します。</span>
+</div>
+<p id="message" role="status"></p>
+<div id="sheet" hidden>
+<header><h1 id="name"></h1><span id="date"></span></header>
+<div id="grid"></div>
+</div>
+<script>
+"use strict";
+// [列, 見出し, 英語の名前, 列の範囲, 行の範囲]
+const BOXES = [
+  ["ya_partners", "協力者", "Key Partners", "1 / 3", "1 / 3"],
+  ["ya_activities", "活動", "Key Activities", "3 / 5", "1 / 2"],
+  ["ya_resources", "資源", "Key Resources", "3 / 5", "2 / 3"],
+  ["ya_value", "価値", "Value Propositions", "5 / 7", "1 / 3"],
+  ["ya_relation", "関係", "Customer Relationships", "7 / 9", "1 / 2"],
+  ["ya_channel", "販路", "Channels", "7 / 9", "2 / 3"],
+  ["ya_customer", "顧客", "Customer Segments", "9 / 11", "1 / 3"],
+  ["ya_cost", "コスト", "Cost Structure", "1 / 6", "3 / 4"],
+  ["ya_revenue", "収益", "Revenue Streams", "6 / 11", "3 / 4"]
+];
+const TAGS = new Set("A B BLOCKQUOTE BR CODE DIV EM H1 H2 H3 H4 H5 H6 HR I LI OL P PRE S SPAN STRIKE STRONG SUB SUP TABLE TBODY TD TH THEAD TR U UL".split(" "));
+const DROP = new Set("SCRIPT STYLE IFRAME OBJECT EMBED TEMPLATE SVG MATH FORM LINK META BASE NOSCRIPT".split(" "));
+const STYLES = ["color", "background-color", "font-weight", "font-style", "text-decoration-line", "text-align"];
+const $ = id => document.getElementById(id);
+
+// 保存された HTML から、書式に使う要素だけを作り直す（スクリプトやイベントの属性は写さない）
+function copySafe(from, to) {
+  for (const n of from.childNodes) {
+    if (n.nodeType === Node.TEXT_NODE) { to.append(n.data); continue; }
+    if (n.nodeType !== Node.ELEMENT_NODE) continue;
+    const tag = n.tagName.toUpperCase();
+    if (DROP.has(tag)) continue;
+    if (!TAGS.has(tag)) { copySafe(n, to); continue; }
+    const e = document.createElement(tag);
+    for (const s of STYLES) {
+      const v = n.style.getPropertyValue(s);
+      if (v && !/url\s*\(/i.test(v)) e.style.setProperty(s, v);
+    }
+    for (const s of ["colspan", "rowspan"]) if (/^\d{1,2}$/.test(n.getAttribute(s) || "")) e.setAttribute(s, n.getAttribute(s));
+    if (tag === "A" && /^(https?:|mailto:)/i.test(n.getAttribute("href") || "")) {
+      e.href = n.getAttribute("href"); e.target = "_blank"; e.rel = "noopener noreferrer";
+    }
+    copySafe(n, e);
+    to.append(e);
+  }
+}
+
+function recordId() {
+  // フォームの中では、新規の保存の後も使えるように、フォームから ID を読む
+  try {
+    const id = parent !== window && parent.Xrm && parent.Xrm.Page && parent.Xrm.Page.data && parent.Xrm.Page.data.entity.getId();
+    if (id) return id.replace(/[{}]/g, "");
+  } catch (e) { /* フォームの外で開いたとき */ }
+  const id = (new URLSearchParams(location.search).get("id") || "").replace(/[{}]/g, "");
+  return /^[0-9a-f-]{36}$/i.test(id) ? id : "";
+}
+
+function render(row) {
+  $("name").textContent = row.ya_name || "";
+  $("date").textContent = "更新 " + new Date(row.modifiedon).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" });
+  $("grid").replaceChildren(...BOXES.map(([col, title, en, c, r]) => {
+    const s = document.createElement("section"), h = document.createElement("h2"), m = document.createElement("small"), t = document.createElement("div");
+    s.style.gridColumn = c; s.style.gridRow = r;
+    m.textContent = " " + en; h.append(title, m);
+    t.className = "text";
+    copySafe(new DOMParser().parseFromString(row[col] || "", "text/html").body, t);
+    s.append(h, t);
+    return s;
+  }));
+  $("sheet").hidden = false;
+  // 枠に収まるまで文字を小さくする
+  const over = () => [...document.querySelectorAll("section")].filter(s => s.scrollHeight > s.clientHeight + 1 || s.scrollWidth > s.clientWidth + 1);
+  let size = 16;
+  do { $("grid").style.fontSize = size + "px"; } while (over().length && (size -= .5) >= 7);
+  $("print").disabled = false;
+  $("message").textContent = over().length ? "文字を小さくしても枠に収まらない欄があります: " + over().map(s => s.querySelector("h2").firstChild.data).join("、") + "。印刷すると、はみ出した部分が切れます。" : "";
+}
+
+async function load() {
+  const id = recordId();
+  $("print").disabled = true;
+  if (!id) { $("sheet").hidden = true; $("message").textContent = "保存すると、ここにキャンバスが表示されます。保存した後に [最新の内容を表示] を選択してください。"; return; }
+  $("message").textContent = "読み込んでいます。";
+  try {
+    const res = await fetch("/api/data/v9.2/ya_businessmodels(" + id + ")?$select=ya_name,modifiedon," + BOXES.map(b => b[0]).join(","), { headers: { Accept: "application/json" }, cache: "no-store" });
+    if (!res.ok) throw new Error(res.status === 404 ? "キャンバスが見つかりません。" : "状態コード " + res.status);
+    render(await res.json());
+  } catch (e) {
+    $("sheet").hidden = true;
+    $("message").textContent = "表示できませんでした。" + e.message;
+  }
+}
+$("print").addEventListener("click", () => window.print());
+$("reload").addEventListener("click", load);
+load();
+</script>
+</body>
+</html>

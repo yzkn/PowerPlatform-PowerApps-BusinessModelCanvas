@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WebResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <WebResourceId>{c109f860-012d-5783-a776-3232c701dc8e}</WebResourceId>
+  <Name>ya_hatsudai_canvas.html</Name>
+  <DisplayName>ビジネスモデルキャンバスの表示と印刷</DisplayName>
+  <WebResourceType>1</WebResourceType>
+  <IntroducedVersion>1.1.0.0</IntroducedVersion>
+  <IsEnabledForMobileClient>0</IsEnabledForMobileClient>
+  <IsAvailableForMobileOffline>0</IsAvailableForMobileOffline>
+  <IsCustomizable>1</IsCustomizable>
+  <CanBeDeleted>1</CanBeDeleted>
+  <IsHidden>0</IsHidden>
+  <FileName>/WebResources/ya_hatsudai_canvashtmlC109F860-012D-5783-A776-3232C701DC8E</FileName>
+</WebResource>
