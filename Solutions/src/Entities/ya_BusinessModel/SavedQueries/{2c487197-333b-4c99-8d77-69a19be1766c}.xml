@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{2c487197-333b-4c99-8d77-69a19be1766c}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="ya_name" select="1" icon="1" preview="1">
+        <row name="result" id="ya_businessmodelid">
+          <cell name="ya_name" width="300" />
+          <cell name="modifiedon" width="150" />
+          <cell name="modifiedby" width="150" />
+          <cell name="ya_partners" width="100" />
+          <cell name="ya_activities" width="100" />
+          <cell name="ya_resources" width="100" />
+          <cell name="ya_value" width="100" />
+          <cell name="ya_relation" width="100" />
+          <cell name="ya_channel" width="100" />
+          <cell name="ya_customer" width="100" />
+          <cell name="ya_cost" width="100" />
+          <cell name="ya_revenue" width="100" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="ya_businessmodel">
+          <attribute name="ya_businessmodelid" />
+          <attribute name="ya_name" />
+          <attribute name="modifiedon" />
+          <attribute name="modifiedby" />
+          <order attribute="modifiedon" descending="true" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+          <attribute name="ya_partners" />
+          <attribute name="ya_activities" />
+          <attribute name="ya_resources" />
+          <attribute name="ya_value" />
+          <attribute name="ya_relation" />
+          <attribute name="ya_channel" />
+          <attribute name="ya_customer" />
+          <attribute name="ya_cost" />
+          <attribute name="ya_revenue" />
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="アクティブなBusinessModels" languagecode="1041" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>
